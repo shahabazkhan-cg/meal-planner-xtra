@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan my week — Architecture at a glance</title>
+<style>
+  :root{
+    --bg:#f7f7f5; --card:#ffffff; --ink:#1d2330; --mute:#5d6678; --line:#d9dce3;
+    --blue:#2f5fd0; --blue-bg:#e8eefc; --green:#1c8a4f; --green-bg:#e4f5ec;
+    --red:#c23b3b; --red-bg:#fbe9e9; --amber:#b7791f; --amber-bg:#fdf3dc; --grey-bg:#eef0f4;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14171e; --card:#1c212b; --ink:#e8eaf0; --mute:#9aa3b5; --line:#343b4a;
+      --blue:#7ea2ff; --blue-bg:#1f2b4a; --green:#58c88a; --green-bg:#183326;
+      --red:#ef7c7c; --red-bg:#3a2020; --amber:#e6b457; --amber-bg:#372c14; --grey-bg:#262c38;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{padding:28px 24px 8px;max-width:1040px;margin:0 auto}
+  header h1{margin:0 0 4px;font-size:26px}
+  header p{margin:0;color:var(--mute)}
+  nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+  nav div{max-width:1040px;margin:0 auto;padding:8px 24px;display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--ink);text-decoration:none;padding:4px 10px;border-radius:14px;font-size:13px;background:var(--grey-bg)}
+  nav a:hover{background:var(--blue-bg);color:var(--blue)}
+  main{max-width:1040px;margin:0 auto;padding:8px 24px 64px}
+  section{margin-top:32px;scroll-margin-top:56px}
+  h2{font-size:20px;margin:0 0 4px}
+  .lead{color:var(--mute);margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .grid{display:grid;gap:12px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--grey-bg);color:var(--mute);margin:0 4px 4px 0}
+  .pill.blue{background:var(--blue-bg);color:var(--blue)}
+  .pill.green{background:var(--green-bg);color:var(--green)}
+  .pill.red{background:var(--red-bg);color:var(--red)}
+  .pill.amber{background:var(--amber-bg);color:var(--amber)}
+  svg{width:100%;height:auto;display:block}
+  svg text{font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;fill:var(--ink)}
+  svg .mute{fill:var(--mute);font-size:12px}
+  svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+  svg .ui{fill:var(--blue-bg);stroke:var(--blue)}
+  svg .core{fill:var(--grey-bg);stroke:var(--mute)}
+  svg .ext{fill:var(--green-bg);stroke:var(--green)}
+  svg .node{cursor:pointer}
+  svg .node:hover rect,svg .node.sel rect{stroke-width:3}
+  svg .arrow{stroke:var(--mute);stroke-width:1.6;fill:none}
+  svg .ok{stroke:var(--green);stroke-width:1.8;fill:none}
+  svg .bad{stroke:var(--red);stroke-width:1.8;fill:none;stroke-dasharray:5 3}
+  svg .warn{stroke:var(--amber);stroke-width:1.8;fill:none;stroke-dasharray:5 3}
+  svg .life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+  #detail{margin-top:10px;min-height:64px}
+  #detail b{font-size:15px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  code,pre{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+  code{background:var(--grey-bg);padding:1px 5px;border-radius:4px}
+  pre{background:var(--grey-bg);padding:12px;border-radius:8px;overflow:auto;margin:8px 0 0}
+  details.ad{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+  details.ad summary{cursor:pointer;font-weight:600}
+  details.ad dl{margin:10px 0 2px;display:grid;grid-template-columns:90px 1fr;gap:4px 10px}
+  details.ad dt{color:var(--mute);font-size:13px}
+  details.ad dd{margin:0}
+  .legend span{margin-right:14px;font-size:13px;color:var(--mute)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+  .chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:3px 12px;cursor:pointer;font-size:13px}
+  .chips button.on{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
+  .warnbox{border-left:4px solid var(--amber);background:var(--amber-bg);padding:10px 14px;border-radius:6px;margin:12px 0}
+  footer{color:var(--mute);font-size:13px;margin-top:40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Plan my week — architecture at a glance</h1>
+  <p>On-device React Native app · TypeScript · no server · bundled recipes · <span class="pill green">final</span> Canonical record: <code>arch-epic-plan-my-week.md</code></p>
+</header>
+<nav><div>
+  <a href="#overview">Overview</a><a href="#seams">Seams</a><a href="#save">Save flow</a><a href="#data">Data</a>
+  <a href="#decisions">Decisions</a><a href="#stack">Stack</a><a href="#build">Build order</a><a href="#open">Open items</a>
+</div></nav>
+<main>
+
+<section id="overview">
+  <h2>1 · The whole picture</h2>
+  <p class="lead">Three screens sit on one <code>Planner</code>. Three seams (<code>Calendar</code>, <code>RecipeCatalogue</code>, <code>PlanStore</code>) hide everything else. Click a box.</p>
+  <div class="card">
+    <svg viewBox="0 0 900 430" role="img" aria-label="Layered architecture: UI, Planner, three seams, storage and bundled recipes">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>
+      </defs>
+      <text x="14" y="22" class="mute">UI (React Native screens)</text>
+      <g class="node" data-k="week"><rect class="ui" x="40" y="34" width="240" height="64" rx="8"/><text x="160" y="62" text-anchor="middle">Week screen</text><text x="160" y="82" text-anchor="middle" class="mute">7 days, prev / next week</text></g>
+      <g class="node" data-k="picker"><rect class="ui" x="330" y="34" width="240" height="64" rx="8"/><text x="450" y="62" text-anchor="middle">Recipe picker + day</text><text x="450" y="82" text-anchor="middle" class="mute">save, duplicate prompt, errors</text></g>
+      <g class="node" data-k="detail"><rect class="ui" x="620" y="34" width="240" height="64" rx="8"/><text x="740" y="62" text-anchor="middle">Recipe details</text><text x="740" y="82" text-anchor="middle" class="mute">text + persons dropdown</text></g>
+
+      <text x="14" y="138" class="mute">Use cases</text>
+      <g class="node" data-k="planner"><rect class="core" x="290" y="146" width="320" height="56" rx="8"/><text x="450" y="170" text-anchor="middle">Planner</text><text x="450" y="188" text-anchor="middle" class="mute">schedule() → SaveResult · only caller of writes</text></g>
+
+      <text x="14" y="240" class="mute">Seams (interfaces in src/domain)</text>
+      <g class="node" data-k="calendar"><rect class="core" x="40" y="250" width="240" height="64" rx="8"/><text x="160" y="278" text-anchor="middle">Calendar</text><text x="160" y="298" text-anchor="middle" class="mute">Brussels today, ISO weeks</text></g>
+      <g class="node" data-k="catalogue"><rect class="core" x="330" y="250" width="240" height="64" rx="8"/><text x="450" y="278" text-anchor="middle">RecipeCatalogue</text><text x="450" y="298" text-anchor="middle" class="mute">list() = 11, get(@id)</text></g>
+      <g class="node" data-k="store"><rect class="core" x="620" y="250" width="240" height="64" rx="8"/><text x="740" y="278" text-anchor="middle">PlanStore</text><text x="740" y="298" text-anchor="middle" class="mute">list / add / move / remove, queued</text></g>
+
+      <text x="14" y="354" class="mute">Device</text>
+      <g class="node" data-k="json"><rect class="ext" x="330" y="364" width="240" height="52" rx="8"/><text x="450" y="388" text-anchor="middle">11 bundled recipe .json</text><text x="450" y="406" text-anchor="middle" class="mute">copied from catalogue, pending/ skipped</text></g>
+      <g class="node" data-k="adapter"><rect class="ext" x="620" y="364" width="240" height="52" rx="8"/><text x="740" y="388" text-anchor="middle">StorageAdapter → AsyncStorage</text><text x="740" y="406" text-anchor="middle" class="mute">key mealplanner.plan</text></g>
+
+      <path class="arrow" marker-end="url(#ah)" d="M160 98V120H400V146"/>
+      <path class="arrow" marker-end="url(#ah)" d="M450 98V146"/>
+      <path class="arrow" marker-end="url(#ah)" d="M740 98V120H500V146"/>
+      <path class="arrow" marker-end="url(#ah)" d="M340 202V226H160V250"/>
+      <path class="arrow" marker-end="url(#ah)" d="M450 202V250"/>
+      <path class="arrow" marker-end="url(#ah)" d="M560 202V226H740V250"/>
+      <path class="arrow" marker-end="url(#ah)" d="M450 314V364"/>
+      <path class="arrow" marker-end="url(#ah)" d="M740 314V364"/>
+    </svg>
+    <div id="detail" class="card" style="background:var(--grey-bg)"><span class="mute">Click a box for its job, the stories that use it and the rule that binds it.</span></div>
+  </div>
+</section>
+
+<section id="seams">
+  <h2>2 · Contracts every story shares</h2>
+  <p class="lead">Fixed now, so S1 to S4 can be built by different people without drifting apart.</p>
+  <div class="grid g3">
+    <div class="card"><b>Calendar</b><br><span class="pill blue">S1</span><span class="pill blue">S3</span><span class="pill blue">S4</span>
+      <pre>today(): IsoDate
+weekOf(d): Week
+shift(w, ±1): Week</pre></div>
+    <div class="card"><b>RecipeCatalogue</b><br><span class="pill blue">S1</span><span class="pill blue">S2</span>
+      <pre>list(): RecipeSummary[]
+get(id): Recipe | undefined</pre></div>
+    <div class="card"><b>PlanStore</b><br><span class="pill blue">S1</span><span class="pill blue">S2</span><span class="pill blue">S3</span><span class="pill blue">S4</span>
+      <pre>list(week)
+add(meal)
+move(id, date)   // S4
+remove(id)       // S4</pre></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <b>Planner.schedule(week, date, recipeId, opts?)</b> returns one of:
+    <p><span class="pill green">ok: true + meal</span>
+       <span class="pill red">recipe-not-in-catalogue</span>
+       <span class="pill red">date-outside-week</span>
+       <span class="pill red">save-failed</span>
+       <span class="pill amber">duplicate (S3)</span></p>
+    <p class="mute" style="margin:0">Checks run in this order: recipe in catalogue → date in week → duplicate (S3) → save.</p>
+  </div>
+</section>
+
+<section id="save">
+  <h2>3 · What happens when the customer saves</h2>
+  <p class="lead">The UI shows a meal only after the write succeeds (INV-3). Writes run one at a time, so a double press of Save always meets the duplicate check.</p>
+  <div class="card">
+    <div class="legend"><span><span class="pill green">solid green</span> success</span><span><span class="pill red">dashed red</span> failure</span><span><span class="pill amber">dashed amber</span> needs confirmation (S3)</span></div>
+    <svg viewBox="0 0 800 520" role="img" aria-label="Sequence of a save between UI, Planner, PlanStore and StorageAdapter">
+      <defs>
+        <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--green)"/></marker>
+        <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--amber)"/></marker>
+        <marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker>
+      </defs>
+      <g text-anchor="middle">
+        <rect class="ui" x="40" y="10" width="120" height="30" rx="6"/><text x="100" y="30">UI</text>
+        <rect class="core" x="240" y="10" width="120" height="30" rx="6"/><text x="300" y="30">Planner</text>
+        <rect class="core" x="440" y="10" width="120" height="30" rx="6"/><text x="500" y="30">PlanStore</text>
+        <rect class="ext" x="640" y="10" width="120" height="30" rx="6"/><text x="700" y="30">StorageAdapter</text>
+      </g>
+      <path class="life" d="M100 40V510M300 40V510M500 40V510M700 40V510"/>
+
+      <path class="arrow" marker-end="url(#n)" d="M100 78H298"/><text x="108" y="70">1 schedule(week, date, recipeId)</text>
+      <rect x="310" y="92" width="170" height="26" rx="5" fill="var(--grey-bg)" stroke="var(--line)"/><text x="318" y="110" class="mute">2 recipe known? date in week?</text>
+      <path class="bad" marker-end="url(#r)" d="M298 146H102"/><text x="108" y="138" style="fill:var(--red)">3 invalid → reason + message</text>
+      <path class="warn" marker-end="url(#a)" d="M298 186H102"/><text x="108" y="178" style="fill:var(--amber)">4 same recipe, same day → duplicate</text>
+      <text x="108" y="204" class="mute">UI shows “Add again” / “Cancel”</text>
+      <path class="arrow" marker-end="url(#n)" d="M100 228H298"/><text x="108" y="222">5 schedule(…, confirmDuplicate)</text>
+      <path class="arrow" marker-end="url(#n)" d="M300 270H498"/><text x="308" y="262">6 add(meal)  — queued, one at a time</text>
+      <path class="arrow" marker-end="url(#n)" d="M500 312H698"/><text x="508" y="304">7 setItem(document + meal)</text>
+
+      <rect x="330" y="328" width="440" height="120" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>
+      <text x="340" y="346" class="mute">outcome of the write</text>
+      <path class="ok" marker-end="url(#g)" d="M698 370H502"/><text x="510" y="362" style="fill:var(--green)">8a ok → update in-memory list</text>
+      <path class="ok" marker-end="url(#g)" d="M298 394H102"/><text x="108" y="386" style="fill:var(--green)">9a ok: true → UI shows the meal</text>
+      <path class="bad" marker-end="url(#r)" d="M698 418H502"/><text x="510" y="410" style="fill:var(--red)">8b error → list unchanged</text>
+      <path class="bad" marker-end="url(#r)" d="M298 440H102"/><text x="108" y="432" style="fill:var(--red)">9b save-failed → “Problem saving the Meal…”</text>
+      <text x="40" y="490" class="mute">The UI never adds a meal to its own state before step 9a.</text>
+    </svg>
+  </div>
+</section>
+
+<section id="data">
+  <h2>4 · What is stored</h2>
+  <p class="lead">One AsyncStorage key. The plan is a view: each meal's week is worked out from its date.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <div class="card">
+      <svg viewBox="0 0 440 190" role="img" aria-label="Planned meal refers to a recipe by id">
+        <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+        <rect class="ui" x="10" y="30" width="190" height="110" rx="8"/>
+        <text x="105" y="54" text-anchor="middle" font-weight="600">PlannedMeal (stored)</text>
+        <text x="26" y="82">id <tspan class="mute">uuid</tspan></text>
+        <text x="26" y="104">date <tspan class="mute">2027-01-05</tspan></text>
+        <text x="26" y="126">recipeId <tspan class="mute">@id</tspan></text>
+        <rect class="ext" x="250" y="30" width="180" height="110" rx="8"/>
+        <text x="340" y="54" text-anchor="middle" font-weight="600">Recipe (bundled)</text>
+        <text x="266" y="82">@id</text><text x="266" y="104">name, category</text><text x="266" y="126">yield, ingredients, steps</text>
+        <path class="arrow" marker-end="url(#m)" d="M200 85H250"/>
+        <text x="225" y="76" text-anchor="middle" class="mute">refers to</text>
+        <text x="10" y="170" class="mute">Many meals can point at one recipe. Nothing from the recipe is copied.</text>
+      </svg>
+    </div>
+    <div class="card">
+      <b>Stored value</b> <span class="pill">key <code>mealplanner.plan</code></span>
+      <pre>{
+  "version": 1,
+  "meals": [
+    { "id": "…uuid…",
+      "date": "2027-01-05",
+      "recipeId": "urn:xtra:mealplanner:fixture:libelle-lekker-1991" }
+  ]
+}</pre>
+      <p class="mute" style="margin:8px 0 0">Missing key = empty plan. Unknown <code>version</code> = read error; never overwritten.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <b>Week edge cases the Calendar must pass</b> (week shown: Mon 4 Jan – Sun 10 Jan 2027)
+    <table>
+      <tr><th>Date</th><th>Belongs to</th><th>Result</th></tr>
+      <tr><td>Sun 3 Jan 2027</td><td>2026-W53</td><td><span class="pill red">rejected</span></td></tr>
+      <tr><td>Mon 4 Jan 2027</td><td>2027-W01</td><td><span class="pill green">accepted</span></td></tr>
+      <tr><td>Sun 10 Jan 2027</td><td>2027-W01</td><td><span class="pill green">accepted</span></td></tr>
+      <tr><td>Mon 11 Jan 2027</td><td>2027-W02</td><td><span class="pill red">rejected</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="decisions">
+  <h2>5 · Decisions (AD-1 to AD-9)</h2>
+  <p class="lead">Each one is a rule two builders could otherwise get wrong. Open a card for the full text.</p>
+  <div class="chips" id="chips"></div>
+  <div id="ads"></div>
+</section>
+
+<section id="stack">
+  <h2>6 · Stack</h2>
+  <p class="lead">Versions read from the npm registry on 2026-12-29.</p>
+  <div class="card">
+    <table>
+      <tr><th>Name</th><th>Version</th><th>Note</th></tr>
+      <tr><td>Node (dev machine)</td><td>20.19.4</td><td>installed</td></tr>
+      <tr><td>Expo SDK</td><td>~56.0.24</td><td>newest SDK whose React Native accepts Node 20.19.4</td></tr>
+      <tr><td>react-native</td><td>0.85.3</td><td></td></tr>
+      <tr><td>react</td><td>19.2.3</td><td></td></tr>
+      <tr><td>jest-expo</td><td>56.0.6</td><td>tests sit next to the code</td></tr>
+      <tr><td>TypeScript, async-storage, testing-library</td><td>set by <code>npx expo install</code></td><td>record at scaffold</td></tr>
+    </table>
+    <div class="warnbox"><b>Not newest on purpose.</b> Expo 58 and React Native 0.89 need Node ≥ 22.13. This is an assumption to confirm: the SDK 56 CLI and Metro on Node 20.19.4 (only React Native's own range was checked).</div>
+  </div>
+</section>
+
+<section id="build">
+  <h2>7 · Build order</h2>
+  <p class="lead">Straight from the ticket dependencies: S1 first, S2 and S3 after it, S4 after S3.</p>
+  <div class="card">
+    <svg viewBox="0 0 900 150" role="img" aria-label="Story order S1, then S2 and S3, then S4">
+      <defs><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+      <rect class="ui" x="20" y="45" width="190" height="60" rx="8"/><text x="115" y="70" text-anchor="middle">S1 Plan and find again</text><text x="115" y="90" text-anchor="middle" class="mute">all seams are born here</text>
+      <rect class="core" x="340" y="10" width="220" height="56" rx="8"/><text x="450" y="34" text-anchor="middle">S2 Open a meal, read recipe</text><text x="450" y="52" text-anchor="middle" class="mute">uses RecipeCatalogue.get</text>
+      <rect class="core" x="340" y="84" width="220" height="56" rx="8"/><text x="450" y="108" text-anchor="middle">S3 Several meals + repeats</text><text x="450" y="126" text-anchor="middle" class="mute">adds the duplicate step</text>
+      <rect class="core" x="690" y="84" width="190" height="56" rx="8"/><text x="785" y="108" text-anchor="middle">S4 Move or remove</text><text x="785" y="126" text-anchor="middle" class="mute">built after S1–S3 verified</text>
+      <path class="arrow" marker-end="url(#s)" d="M210 65L340 40"/>
+      <path class="arrow" marker-end="url(#s)" d="M210 85L340 110"/>
+      <path class="arrow" marker-end="url(#s)" d="M560 112H690"/>
+    </svg>
+    <p class="mute" style="margin:6px 0 0">First S1 task: smoke-scaffold the app on Node 20.19.4 and check Hermes <code>Intl</code> with <code>Europe/Brussels</code> (see open items).</p>
+  </div>
+</section>
+
+<section id="open">
+  <h2>8 · Open items and flags</h2>
+  <div class="grid g3">
+    <div class="card"><b>For the developer</b>
+      <ul>
+        <li>Does the SDK 56 toolchain run on Node 20.19.4?</li>
+        <li>Does Hermes <code>Intl</code> return the Brussels date when the device zone changes?</li>
+        <li>Which companion versions does <code>npx expo install</code> pick?</li>
+      </ul></div>
+    <div class="card"><b>For the PO (ticket overrides)</b>
+      <ul>
+        <li>REQ-11 and the first “Done when”: replace “reload the page / quit the browser / same address” with “force-quit the app and open it again” (AD-2).</li>
+        <li>Remove the private-window row from the S1 checks.</li>
+        <li>Close the “force a failed save” question (AD-9).</li>
+      </ul></div>
+    <div class="card"><b>Still open with the PO</b>
+      <ul>
+        <li>Persons dropdown values; “25 stuks” display.</li>
+        <li>Duplicate message wording.</li>
+        <li>Moving onto a day that holds the same recipe (S4).</li>
+      </ul></div>
+  </div>
+</section>
+
+<footer>Generated from <code>arch-epic-plan-my-week.md</code> (status: final). If this page and the markdown differ, the markdown is the record.</footer>
+</main>
+
+<script>
+const NODES = {
+  week:{t:"Week screen",b:"Shows the Monday–Sunday week that contains today, 7 days, meals on each day, previous / next week. Draws meals only from PlanStore.list.",s:"S1 S3 S4",r:"REQ-01, 02, 05 · AD-4, AD-5"},
+  picker:{t:"Recipe picker + day",b:"Lists the 11 recipes by name and category, takes a day of the shown week, calls Planner.schedule, shows the failure message or the Add again / Cancel prompt.",s:"S1 S3",r:"REQ-03, 04, 08–10 · AD-5, AD-6"},
+  detail:{t:"Recipe details",b:"Reads the recipe from the catalogue each time it opens. Name, category, yield, ingredients and steps as Dutch text, persons dropdown that changes nothing and is not saved. Source link shown as plain text only.",s:"S2",r:"REQ-12, 13 · INV-4, INV-5 · AD-8"},
+  planner:{t:"Planner",b:"The one place that validates and writes: recipe in catalogue, date in week, duplicate (S3), then save. Returns a SaveResult; never throws at the UI.",s:"S1 S3 S4",r:"REQ-04, 06, 07, 08 · AD-5, AD-6"},
+  calendar:{t:"Calendar",b:"Reads today in Europe/Brussels with Intl. Builds ISO weeks (Monday start, week 1 holds 4 January). The only module that creates or compares dates; everyone else treats a date as a YYYY-MM-DD string. No date library.",s:"S1 S3 S4",r:"REQ-01, 02, 06 · INV-2 · AD-4"},
+  catalogue:{t:"RecipeCatalogue",b:"Read-only. list() returns exactly 11 recipes; get(@id) returns a recipe or undefined. Reads bundled data, never the network.",s:"S1 S2",r:"REQ-03, 07, 12 · INV-5 · AD-7, AD-8"},
+  store:{t:"PlanStore",b:"Holds the planned meals. Updates its in-memory list only after the write succeeds. Runs add / move / remove in one queue.",s:"S1–S4",r:"REQ-04, 10, 11, 14, 15 · INV-1, INV-3 · AD-3, AD-5, AD-6"},
+  json:{t:"Bundled recipes",b:"A copy script turns the 11 .recipe.jsonld files into .json with identical content and never reads pending/. A test checks the count is 11, the Buche is absent, and content equals the source.",s:"S1 S2",r:"REQ-03, 07 · AD-7"},
+  adapter:{t:"StorageAdapter → AsyncStorage",b:"getItem / setItem on key mealplanner.plan. A dev-only toggle (__DEV__) wraps it so setItem rejects, which is how a tester forces a failed save.",s:"S1–S4",r:"REQ-10, 11 · AD-9"}
+};
+const det = document.getElementById('detail');
+document.querySelectorAll('.node').forEach(n=>n.addEventListener('click',()=>{
+  document.querySelectorAll('.node').forEach(x=>x.classList.remove('sel')); n.classList.add('sel');
+  const d=NODES[n.dataset.k];
+  det.innerHTML='<b>'+d.t+'</b> <span class="pill blue">'+d.s+'</span><br>'+d.b+'<br><span class="pill">'+d.r+'</span>';
+}));
+
+const ADS = [
+ {id:1,t:"On-device app with no server",st:["S1","S2","S3","S4"],binds:"REQ-04, REQ-11, INV-1, INV-3",prev:"A BFF, backend or database nobody asked for; installs a locked-down laptop may block.",rule:"The app runs on the device with no network call. Code lives in mobile-app/. bff/ and backend/ stay empty."},
+ {id:2,t:"Restart means force-quit the app",st:["S1"],binds:"REQ-11, first Done-when item",prev:"Testing a native build against browser steps (page, same address, private window).",rule:"“Restart” means force-quit the app and open it again. The private-window case does not apply. The simulator clock is “today”. Overrides the epic wording; PO to update."},
+ {id:3,t:"Stored record is exactly { id, date, recipeId }",st:["S1","S3","S4"],binds:"INV-1, REQ-04, REQ-14, REQ-15",prev:"Recipe name, ingredients or persons copied into the plan.",rule:"Three fields only. id is a UUID made at save. date is YYYY-MM-DD."},
+ {id:4,t:"One Calendar module owns all date logic",st:["S1","S3","S4"],binds:"INV-2, REQ-01, REQ-02, REQ-06",prev:"Device-time-zone bugs, Date objects in storage, week-edge differences (2026-W53 vs 2027-W01).",rule:"Only Calendar creates or compares dates, using Intl in Europe/Brussels. Other modules treat IsoDate as an opaque string. ISO weeks. No date library."},
+ {id:5,t:"Saved means the write succeeded",st:["S1","S3","S4"],binds:"INV-3, REQ-10, BR5",prev:"Optimistic UI that shows a meal before it is stored; a half-updated plan after failure.",rule:"PlanStore updates memory only after setItem succeeds. The UI shows meals only from PlanStore.list. On failure: “Problem saving the Meal. Please try again”."},
+ {id:6,t:"Plan writes run one at a time",st:["S3","S4"],binds:"REQ-08, REQ-09",prev:"A double press of Save creating two meals before the first write finishes.",rule:"add, move and remove go through one queue. The duplicate check runs inside the queue, after earlier writes finish."},
+ {id:7,t:"Recipes bundled by a copy script that skips pending/",st:["S1","S2"],binds:"REQ-03, REQ-07, INV-5",prev:"The Buche in the list; edits to source recipes; runtime reads outside the app.",rule:"Copy recipes/*.recipe.jsonld to mobile-app/src/catalogue/data/ as .json, identical content, never from pending/. A test asserts 11, Buche absent, content equal."},
+ {id:8,t:"Recipe display reads at open time and never fetches",st:["S2"],binds:"REQ-12, REQ-13, INV-4, INV-5",prev:"Recipe data copied into the plan; translated recipe text; followed links.",rule:"The recipe screen calls get(recipeId) each time it opens. Recipe text stays Dutch as held. Screen text comes from one English strings file. isBasedOn is plain Text. No fetch, no Linking."},
+ {id:9,t:"A dev switch forces a failed save",st:["S1"],binds:"REQ-10, INV-3",prev:"An untestable failure path.",rule:"PlanStore takes a StorageAdapter. A __DEV__-only toggle wraps it so setItem rejects. Answers the epic's open question on forcing a failed save."}
+];
+const chips=document.getElementById('chips'), box=document.getElementById('ads');
+let cur='All';
+function draw(){
+  chips.innerHTML=['All','S1','S2','S3','S4'].map(s=>'<button class="'+(s===cur?'on':'')+'" data-s="'+s+'">'+(s==='All'?'All stories':'Binds '+s)+'</button>').join('');
+  chips.querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.s;draw();});
+  box.innerHTML=ADS.filter(a=>cur==='All'||a.st.includes(cur)).map(a=>
+    '<details class="ad"><summary>AD-'+a.id+' — '+a.t+' <span style="font-weight:400">'+a.st.map(s=>'<span class="pill blue">'+s+'</span>').join('')+'</span></summary><dl>'+
+    '<dt>Binds</dt><dd>'+a.binds+'</dd><dt>Prevents</dt><dd>'+a.prev+'</dd><dt>Rule</dt><dd>'+a.rule+'</dd></dl></details>').join('');
+}
+draw();
+</script>
+</body>
+</html>
